@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Never Too Old | EAL Classroom Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #1a1a2e;
+    --accent1: #e94560;
+    --accent2: #f5a623;
+    --accent3: #4ecca3;
+    --accent4: #a855f7;
+    --correct: #22c55e;
+    --incorrect: #ef4444;
+    --text: #f0f0f0;
+    --text-muted: #9ca3af;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 10%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 50% 40%, rgba(255,255,255,0.15) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(135deg, #0f3460 0%, #533483 50%, #e94560 100%);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .header-left { display: flex; align-items: center; gap: 14px; }
+
+  .logo {
+    font-family: 'Nunito', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -1px;
+  }
+  .logo span { color: var(--accent2); }
+
+  .game-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.9);
+  }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .hdr-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 22px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .shuffle-btn {
+    background: var(--accent3);
+    color: #000;
+    box-shadow: 0 4px 12px rgba(78,204,163,0.35);
+  }
+  .shuffle-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(78,204,163,0.5); }
+
+  .reset-btn {
+    background: var(--accent1);
+    color: white;
+    box-shadow: 0 4px 12px rgba(233,69,96,0.4);
+  }
+  .reset-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(233,69,96,0.5); }
+  .hdr-btn:active { transform: translateY(0); }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    position: relative;
+    z-index: 1;
+    background: rgba(255,255,255,0.05);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .progress-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-count {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--accent3);
+    white-space: nowrap;
+  }
+
+  /* GRID */
+  .grid-wrapper {
+    position: relative;
+    z-index: 1;
+    padding: 22px 24px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .tile {
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 2rem;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s, box-shadow 0.18s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  }
+
+  .tile:not(.done):hover {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+  }
+
+  .tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .tile.c1 { background: linear-gradient(135deg, #0f3460, #16498a); }
+  .tile.c2 { background: linear-gradient(135deg, #533483, #7b52ab); }
+  .tile.c3 { background: linear-gradient(135deg, #e94560, #c23152); }
+  .tile.c4 { background: linear-gradient(135deg, #c47a00, #f5a623); color: #fff; }
+  .tile.c5 { background: linear-gradient(135deg, #0a9471, #0dc990); color: #fff; }
+  .tile.c6 { background: linear-gradient(135deg, #1565c0, #2196f3); }
+
+  .tile.done {
+    background: linear-gradient(135deg, #1e1e2e, #2d2d44) !important;
+    cursor: default;
+    transform: none !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2) !important;
+    opacity: 0.45;
+  }
+  .tile.done::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: rgba(255,255,255,0.3);
+  }
+  .tile.done .tile-num { opacity: 0; }
+
+  .tile .tile-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  /* MODAL */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.78);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(5px);
+  }
+  .overlay.show { display: flex; }
+
+  .modal {
+    background: linear-gradient(160deg, #0f3460 0%, #16213e 100%);
+    border: 2px solid rgba(255,255,255,0.13);
+    border-radius: 24px;
+    padding: 38px 42px;
+    max-width: 780px;
+    width: 100%;
+    box-shadow: var(--shadow), 0 0 60px rgba(83,52,131,0.3);
+    animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.75); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  .modal-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    color: white;
+    background: var(--accent4);
+  }
+  .modal-tag.grammar    { background: var(--accent1); }
+  .modal-tag.collocation{ background: var(--accent2); color: #111; }
+  .modal-tag.error      { background: var(--accent3); color: #111; }
+
+  .modal-q {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.95rem;
+    font-weight: 800;
+    line-height: 1.35;
+    color: white;
+    margin-bottom: 28px;
+  }
+  .modal-q .blank {
+    display: inline-block;
+    min-width: 80px;
+    border-bottom: 3px solid var(--accent2);
+    color: var(--accent2);
+    padding: 0 4px;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .options.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .opt-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.18);
+    border-radius: 14px;
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    padding: 15px 18px;
+    cursor: pointer;
+    transition: all 0.16s;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .opt-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,0.18);
+    border-color: var(--accent3);
+    color: var(--accent3);
+    transform: scale(1.03);
+  }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct {
+    background: rgba(34,197,94,0.18);
+    border-color: var(--correct);
+    color: var(--correct);
+    animation: pulse-green 0.35s ease;
+  }
+  .opt-btn.wrong {
+    background: rgba(239,68,68,0.18);
+    border-color: var(--incorrect);
+    color: var(--incorrect);
+  }
+
+  @keyframes pulse-green {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  .feedback {
+    display: none;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb {
+    background: rgba(34,197,94,0.13);
+    border: 2px solid var(--correct);
+    color: #86efac;
+  }
+  .feedback.wrong-fb {
+    background: rgba(239,68,68,0.13);
+    border: 2px solid var(--incorrect);
+    color: #fca5a5;
+  }
+  .feedback .fb-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .close-btn {
+    background: rgba(255,255,255,0.12);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 32px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .close-btn:hover { background: rgba(255,255,255,0.22); transform: translateY(-1px); }
+
+  /* CONFETTI */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .modal { padding: 26px 28px; }
+    .modal-q { font-size: 1.5rem; }
+    .opt-btn { font-size: 1.1rem; padding: 12px; }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grid-wrapper { padding: 14px; }
+    .options { grid-template-columns: 1fr; }
+    .options.three { grid-template-columns: 1fr; }
+    .tile { font-size: 1.4rem; border-radius: 12px; }
+    .logo { font-size: 1.4rem; }
+    .game-title { display: none; }
+    .modal { padding: 22px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<header>
+  <div class="header-left">
+    <div class="logo">Baam<span>boozle</span></div>
+    <div class="game-title">Never Too Old &mdash; EAL Level 2</div>
+  </div>
+  <div class="header-right">
+    <button class="hdr-btn shuffle-btn" onclick="shuffleGame()">&#x21C4; Shuffle</button>
+    <button class="hdr-btn reset-btn" onclick="resetGame()">&#8635; Reset</button>
+  </div>
+</header>
+
+<div class="progress-bar-wrap">
+  <span class="progress-label">Progress</span>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <span class="progress-count" id="progressCount">0 / 30</span>
+</div>
+
+<div class="grid-wrapper">
+  <div class="grid" id="gameGrid"></div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <div id="modalTag" class="modal-tag">Grammar</div>
+    <div class="modal-q" id="modalQ"></div>
+    <div class="options" id="modalOpts"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="modal-actions">
+      <button class="close-btn" onclick="closeTile()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ALL QUESTIONS (30)
+// ============================================================
+const allQuestions = [
+  // COLLOCATIONS (8)
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nShe likes to ___ photos when she travels.',
+    options: ['take', 'make', 'do', 'have'],
+    correct: 0,
+    explanation: '"Take photos" is correct. We say TAKE photos, not make photos.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nHe wants to ___ abroad after he retires.',
+    options: ['live', 'leave', 'move', 'go'],
+    correct: 0,
+    explanation: '"Live abroad" means to make your home in another country. "Leave abroad" is not correct.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nThey are going to ___ house next month.',
+    options: ['move', 'make', 'take', 'do'],
+    correct: 0,
+    explanation: '"Move house" is correct. We say MOVE house, not make house.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nShe is going to ___ a blog about her trip.',
+    options: ['write', 'say', 'make', 'tell'],
+    correct: 0,
+    explanation: '"Write a blog" is correct. We WRITE a blog, not say a blog.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nWe are going to ___ a fantastic time in Italy!',
+    options: ['have', 'get', 'make', 'take'],
+    correct: 0,
+    explanation: '"Have a fantastic time" is correct. We HAVE a good/great/fantastic time.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nI want to ___ time with my grandchildren.',
+    options: ['spend', 'give', 'make', 'take'],
+    correct: 0,
+    explanation: '"Spend time" is correct. We SPEND time doing something.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nShe wants to ___ how to paint.',
+    options: ['learn', 'want', 'know', 'make'],
+    correct: 0,
+    explanation: '"Learn how to do something" is correct. I want to LEARN how to paint.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Choose the correct verb:\nHe is going to ___ a course in photography.',
+    options: ['do', 'make', 'take', 'have'],
+    correct: 0,
+    explanation: '"Do a course" is correct. We DO a course in something.'
+  },
+  // BE GOING TO (8)
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Choose the sentence about a future PLAN:',
+    options: ["I'm going to drive across Australia.", "I'll probably drive across Australia.", 'I drive across Australia.', 'I drove across Australia.'],
+    correct: 0,
+    explanation: '"Be going to + base verb" is used for future plans. "I\'m going to drive" = a definite plan.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Complete the sentence:\nShe ___ going to move house next year.',
+    options: ['is', 'are', 'be', 'does'],
+    correct: 0,
+    explanation: '"She IS going to move." Subject "she" needs "is". Remember: I am / he-she-it IS / we-you-they are.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Complete the sentence:\nThey ___ going to do a course in cooking.',
+    options: ['are', 'is', 'am', 'be'],
+    correct: 0,
+    explanation: '"They ARE going to do a course." Subject "they" needs "are".'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Complete the sentence:\n___ going to learn how to cook.',
+    options: ["I'm", "I is", "I are", "I be"],
+    correct: 0,
+    explanation: '"I AM going to learn." With "I", use "am". Contraction: I\'m going to ...'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Make it NEGATIVE:\n"I am going to live abroad."',
+    options: ["I'm not going to live abroad.", "I'm going to not live abroad.", "I don't going to live abroad.", "I am not go to live abroad."],
+    correct: 0,
+    explanation: 'Add NOT after "be": I\'m NOT going to live abroad. The word order is be + NOT + going to.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Choose the QUESTION form:\n___ she going to write a blog?',
+    options: ['Is', 'Are', 'Does', 'Do'],
+    correct: 0,
+    explanation: 'Put "be" at the start to make a question: IS she going to...? (She IS ... = IS she ...?)'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Short answer:\n"Are you going to move house?" "___, I am."',
+    options: ['Yes', 'No', 'Sure', 'Do'],
+    correct: 0,
+    explanation: 'Short answer: "Yes, I am." OR "No, I\'m not." Repeat the verb "be" in the short answer.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'What verb form comes AFTER "be going to"?',
+    options: ['base verb (e.g. drive)', 'verb+ing (e.g. driving)', 'to + verb (e.g. to drive)', 'past verb (e.g. drove)'],
+    correct: 0,
+    explanation: 'Be going to + BASE VERB. Example: I\'m going to DRIVE. NOT "going to driving" or "going to drove".'
+  },
+  // PLANS, HOPES, AMBITIONS (8)
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Which phrase is MORE certain about a future plan?',
+    options: ["I'm planning to ...", "I'm thinking of ...", 'Maybe I will ...', 'I might ...'],
+    correct: 0,
+    explanation: '"I\'m planning to..." is more certain. "I\'m thinking of..." is just an idea -- less certain.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Which phrase means "I am excited about this future event"?',
+    options: ["I'm looking forward to ...", "I'm planning to ...", "I'm going to ...", "I'm hoping to ..."],
+    correct: 0,
+    explanation: '"I\'m looking forward to..." means you feel excited about something in the future.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Complete the sentence:\nI\'m looking forward ___ travelling to Japan.',
+    options: ['to', 'of', 'for', 'about'],
+    correct: 0,
+    explanation: '"Looking forward TO + verb+ing". The phrase is always "look forward TO doing something".'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Choose the CORRECT form:\nI\'m thinking of ___ a cooking course.',
+    options: ['doing', 'do', 'to do', 'done'],
+    correct: 0,
+    explanation: '"Thinking of + verb+ing". After "thinking of", use verb+ing: thinking of DOING.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Choose the CORRECT form:\nI\'d like ___ abroad one day.',
+    options: ['to live', 'living', 'live', 'lived'],
+    correct: 0,
+    explanation: '"Would like + to + base verb". I\'d like TO LIVE abroad. "Would like" = to + base verb.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Choose the CORRECT form:\nShe\'s hoping ___ a new job.',
+    options: ['to get', 'getting', 'get', 'got'],
+    correct: 0,
+    explanation: '"Hoping + to + base verb". I\'m hoping TO GET a new job.'
+  },
+  {
+    type: 'grammar', tag: 'Grammar',
+    question: 'Which sentence is a PREDICTION (not a plan)?',
+    options: ["I think we'll have a great time.", "We're going to drive to Sydney.", "I'm planning to move house.", "I'm hoping to do a course."],
+    correct: 0,
+    explanation: '"I think we\'ll have a great time" is a prediction -- a guess about the future. "Will" is for predictions.'
+  },
+  {
+    type: 'collocation', tag: 'Vocabulary',
+    question: 'Complete the sentence:\nI\'m going to ___ time learning Spanish this year.',
+    options: ['spend', 'give', 'make', 'take'],
+    correct: 0,
+    explanation: '"Spend time doing something" is correct. You SPEND time, not give or make time.'
+  },
+  // ERROR CORRECTION (6)
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"She is going to taking photos in Paris."',
+    options: ['"taking" should be "take"', '"is" should be "are"', '"going" should be "goes"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "She is going to TAKE photos." After "be going to", use the BASE VERB, not verb+ing.'
+  },
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"They are thinking of do a course."',
+    options: ['"do" should be "doing"', '"are" should be "is"', '"of" should be "to"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "They are thinking of DOING a course." After "thinking of", use verb+ing.'
+  },
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"He wants learn how to cook."',
+    options: ['"learn" should be "to learn"', '"wants" should be "want"', '"cook" should be "cooking"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "He wants TO LEARN how to cook." After "want", use "to + base verb".'
+  },
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"I am looking forward to visit my family."',
+    options: ['"visit" should be "visiting"', '"to" should be "for"', '"am" should be "is"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "I am looking forward to VISITING my family." After "looking forward to", use verb+ing.'
+  },
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"She is going to writes a blog."',
+    options: ['"writes" should be "write"', '"is" should be "are"', '"going" should be "goes"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "She is going to WRITE a blog." Use the base verb, not third-person -s form.'
+  },
+  {
+    type: 'error', tag: 'Error Correction',
+    question: 'Find the mistake:\n"Are they going to make photos?"',
+    options: ['"make" should be "take"', '"Are" should be "Is"', '"going" should be "go"', 'No mistake'],
+    correct: 0,
+    explanation: 'Correct: "Are they going to TAKE photos?" TAKE photos is the correct collocation, not make.'
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let shuffledQ = [...allQuestions];
+let tilesDone = [];
+let currentQ = null;
+let currentTileIdx = null;
+let answered = false;
+
+const colors = ['c1','c2','c3','c4','c5','c6'];
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  tilesDone = [];
+  answered = false;
+  buildGrid();
+  updateProgress();
+}
+
+function buildGrid() {
+  const grid = document.getElementById('gameGrid');
+  grid.innerHTML = '';
+  shuffledQ.forEach((q, i) => {
+    const tile = document.createElement('button');
+    tile.className = 'tile ' + colors[i % colors.length];
+    tile.id = 'tile' + i;
+    if (tilesDone.includes(i)) tile.classList.add('done');
+    tile.innerHTML = `<span class="tile-num">${i + 1}</span>`;
+    tile.onclick = () => openTile(i);
+    grid.appendChild(tile);
+  });
+}
+
+// ============================================================
+// OPEN TILE
+// ============================================================
+function openTile(idx) {
+  if (tilesDone.includes(idx)) return;
+  currentQ = shuffledQ[idx];
+  currentTileIdx = idx;
+  answered = false;
+  renderModal(currentQ);
+}
+
+function renderModal(q) {
+  const tag = document.getElementById('modalTag');
+  tag.textContent = q.tag;
+  tag.className = 'modal-tag';
+  if (q.type === 'grammar')      tag.classList.add('grammar');
+  else if (q.type === 'collocation') tag.classList.add('collocation');
+  else if (q.type === 'error')   tag.classList.add('error');
+
+  const qText = q.question.replace('___', '<span class="blank">___</span>');
+  document.getElementById('modalQ').innerHTML = qText;
+
+  const optsDiv = document.getElementById('modalOpts');
+  optsDiv.innerHTML = '';
+  optsDiv.className = q.options.length === 3 ? 'options three' : 'options';
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    optsDiv.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('overlay').classList.add('show');
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = currentQ;
+  const opts = document.querySelectorAll('.opt-btn');
+  opts.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.correct;
+  opts[idx].classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) opts[q.correct].classList.add('correct');
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = `<div class="fb-title">&#127881; Correct!</div>${q.explanation}`;
+    launchConfetti();
+  } else {
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = `<div class="fb-title">&#10060; Not quite!</div>${q.explanation}`;
+  }
+}
+
+function closeTile() {
+  if (answered && currentTileIdx !== null) {
+    tilesDone.push(currentTileIdx);
+    document.getElementById('tile' + currentTileIdx).classList.add('done');
+    updateProgress();
+  }
+  document.getElementById('overlay').classList.remove('show');
+  currentTileIdx = null;
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function updateProgress() {
+  const done = tilesDone.length;
+  const total = shuffledQ.length;
+  const pct = (done / total) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = done + ' / ' + total;
+}
+
+// ============================================================
+// SHUFFLE
+// ============================================================
+function shuffleGame() {
+  if (!confirm('Shuffle all questions? Progress will be reset.')) return;
+  for (let i = shuffledQ.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledQ[i], shuffledQ[j]] = [shuffledQ[j], shuffledQ[i]];
+  }
+  tilesDone = [];
+  buildGrid();
+  updateProgress();
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetGame() {
+  if (!confirm('Reset game? All progress will be cleared.')) return;
+  tilesDone = [];
+  buildGrid();
+  updateProgress();
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const pieces = [];
+  const cols = ['#e94560','#f5a623','#4ecca3','#a855f7','#3b82f6','#facc15'];
+  for (let i = 0; i < 110; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 13 + 6,
+      h: Math.random() * 7 + 4,
+      color: cols[Math.floor(Math.random() * cols.length)],
+      vy: Math.random() * 4 + 2,
+      vx: (Math.random() - 0.5) * 3,
+      rot: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 8
+    });
+  }
+  let frame = 0;
+  (function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+      ctx.rotate(p.rot * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+      p.y += p.vy; p.x += p.vx; p.rot += p.rotV;
+    });
+    if (++frame < 85) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  })();
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>
